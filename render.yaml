@@ -10,7 +10,10 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      python manage.py seed_demo_data --if-enabled &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /api/schema/
     envVars:
       - key: PYTHON_VERSION
