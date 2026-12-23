@@ -24,38 +24,48 @@ apps/cart/         shopping cart
 apps/orders/       orders (business rules are in services.py)
 ```
 
-## Setup on Windows (PowerShell)
+## Run locally on Windows
 
-Install Python 3.12, MySQL 8 and Git. In the MySQL command line, create the database (choose your own password):
-
-```sql
-CREATE DATABASE basic_ecommerce_db CHARACTER SET utf8mb4;
-CREATE USER 'ecommerce_user'@'localhost' IDENTIFIED BY 'choose-a-password';
-GRANT ALL PRIVILEGES ON basic_ecommerce_db.* TO 'ecommerce_user'@'localhost';
-GRANT ALL PRIVILEGES ON test_basic_ecommerce_db.* TO 'ecommerce_user'@'localhost';
-```
-
-If `ecommerce_user` already exists, skip the `CREATE USER` line. Then, in the project folder:
+Install Python 3.11 and Git. The project was tested with Python 3.11.5. From the project folder in PowerShell:
 
 ```powershell
-py -3.12 -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
 notepad .env
 ```
 
-Put the printed key after `SECRET_KEY=` (inside single quotes) and your database password after `DB_PASSWORD=`.
+Paste the generated key after `SECRET_KEY=` in `.env`. The example config uses SQLite locally, so no database server is needed. `.env` is ignored by Git and must not be committed.
 
 ```powershell
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py test
 python manage.py runserver
 ```
 
 - Swagger: http://127.0.0.1:8000/api/docs/
 - Django admin: http://127.0.0.1:8000/admin/
+
+MySQL remains supported: configure the MySQL values in `.env` and set `DB_ENGINE=mysql`. When `DATABASE_URL` is set, it takes precedence over `DB_ENGINE`.
+
+## Deploy to Render
+
+The root [`render.yaml`](render.yaml) is a Render Blueprint for a mentor/demo deployment. It provisions a web service and PostgreSQL database, installs requirements, collects static files, runs migrations, and starts Django with Gunicorn. WhiteNoise serves collected static files.
+
+1. Push this project to GitHub when you are ready to publish the deployment configuration.
+2. In Render, choose **New → Blueprint**, connect the GitHub repository, and apply the Blueprint.
+3. Render generates `SECRET_KEY` and injects the PostgreSQL `DATABASE_URL`. Do not copy real credentials into `render.yaml`, `.env.example`, or Git.
+4. Once the service is live, open `https://<your-service>.onrender.com/api/docs/`. The service hostname is added to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically. For a custom domain, set comma-separated `ALLOWED_HOSTS` and scheme-qualified `CSRF_TRUSTED_ORIGINS` in Render's environment settings.
+5. Create an admin user from the Render Shell on a plan that supports shell access:
+
+   ```shell
+   python manage.py createsuperuser
+   ```
+
+The Blueprint uses Render's free plans for a low-cost demo, not a production store. Free web services can sleep and have ephemeral local files; uploaded product images can disappear after restarts, deploys, or sleep. The current project also only serves media files through Django's development-only media route, so production image URLs need a production media-storage/serving setup. Free Render PostgreSQL databases expire after 30 days. Use paid resources and persistent or external storage for durable production data and uploaded images.
 
 ## API list
 
